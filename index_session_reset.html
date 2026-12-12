@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>塾ポイント管理</title>
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--ink:#20283a;--muted:#6c7588;--line:#e5e9f1;--accent:#4968d8;--accent2:#eef1ff;--green:#16845b;--red:#c44d55;--shadow:0 8px 28px rgba(31,45,80,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+header{background:linear-gradient(120deg,#354fae,#627de5);color:white;padding:26px max(24px,calc((100% - 1180px)/2))}
+header h1{margin:0;font-size:26px;letter-spacing:.03em}header p{margin:7px 0 0;color:#e7ebff;font-size:14px}
+main{max-width:1180px;margin:24px auto;padding:0 20px 48px}
+.rules{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.rule{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 17px;box-shadow:var(--shadow);font-size:14px}.rule strong{font-size:19px;color:var(--accent);margin-left:8px}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+h2{font-size:17px;margin:0 0 16px}h3{font-size:15px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,select{width:100%;border:1px solid #d9deea;border-radius:9px;padding:11px 12px;font:inherit;background:white;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #4968d81c}
+button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer;transition:.15s}
+button:hover{filter:brightness(.97);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.primary{background:var(--accent);color:white}.secondary{background:var(--accent2);color:var(--accent)}.danger{background:#fff0f0;color:var(--red)}.small{font-size:12px;padding:7px 10px}
+.full{width:100%;margin-top:14px}
+.student-list{display:flex;flex-direction:column;gap:7px;max-height:440px;overflow:auto}
+.student{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 11px;cursor:pointer}
+.student.active{border-color:var(--accent);background:var(--accent2)}
+.student-name{font-weight:650;overflow-wrap:anywhere}.student-points{font-size:13px;color:var(--accent);font-weight:750;white-space:nowrap}
+.muted{color:var(--muted);font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:#f8f9fd;border:1px solid var(--line);border-radius:12px;padding:13px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:23px;margin-top:4px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:540px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;background:#fafbfe}td.num{text-align:right;font-variant-numeric:tabular-nums}
+.empty{text-align:center;padding:25px;color:var(--muted);font-size:13px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.badge{background:#edf7f2;color:var(--green);padding:4px 8px;border-radius:20px;font-size:12px;font-weight:700}
+.rank{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f0f2f8;font-weight:700}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}header{padding:22px 20px}.stats{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:480px){main{padding:0 12px 30px}.panel{padding:15px}.form-row{grid-template-columns:1fr}.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>塾ポイント管理</h1>
+  <p>生徒ごとの勉強時間・シール・ポイントをまとめて管理</p>
+</header>
+<main>
+  <div class="rules">
+    <div class="rule">勉強時間 <strong>60秒＝1pt</strong></div>
+    <div class="rule">シール <strong>1枚＝5pt</strong></div>
+  </div>
+  <div class="grid">
+    <aside>
+      <section class="panel">
+        <h2>生徒を追加</h2>
+        <label for="newName">生徒の名前</label>
+        <input id="newName" maxlength="30" placeholder="例：山田 太郎">
+        <button class="primary full" id="addStudent">＋ 生徒を登録</button>
+      </section>
+      <section class="panel">
+        <div class="topline"><h2 style="margin:0">生徒一覧</h2><span class="badge" id="studentCount">0人</span></div>
+        <div id="studentList" class="student-list"><div class="empty">まだ生徒が登録されていません</div></div>
+      </section>
+    </aside>
+    <section>
+      <section class="panel">
+        <div class="topline">
+          <div><h2 style="margin:0 0 4px">ポイントを記録</h2><div class="muted" id="selectedLabel">左の一覧から生徒を選択してください</div></div>
+          <span class="badge">自動計算</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>現在の合計ポイント</span><strong id="totalPoints">0 pt</strong></div>
+          <div class="stat"><span>勉強時間の合計</span><strong id="totalMinutes">0 分</strong></div>
+          <div class="stat"><span>シールの合計</span><strong id="totalStickers">0 枚</strong></div>
+        </div>
+        <div class="form-row">
+          <div><label for="minutes">勉強時間（分）</label><input type="number" id="minutes" min="0" step="1" placeholder="例：30"></div>
+          <div><label for="seconds">勉強時間（秒）</label><input type="number" id="seconds" min="0" step="1" placeholder="例：45"></div>
+        </div>
+        <label for="stickers">シール（枚）</label><input type="number" id="stickers" min="0" step="1" placeholder="例：2">
+        <label for="recordDate">記録日</label>
+        <input type="date" id="recordDate">
+        <label for="memo">メモ（任意）</label>
+        <input id="memo" maxlength="80" placeholder="例：英語の宿題">
+        <div class="actions">
+          <button class="primary" id="saveRecord" disabled>ポイントを追加</button>
+          <button class="secondary" id="clearForm">入力をクリア</button>
+        </div>
+        <p class="muted" id="preview" style="margin:13px 0 0">獲得予定：0 pt</p>
+      </section>
+      <section class="panel">
+        <div class="topline"><h2 style="margin:0">選択中の生徒の履歴</h2><button class="danger small" id="deleteStudent" disabled>この生徒を削除</button></div>
+        <div class="table-wrap" id="historyWrap"><div class="empty">生徒を選択すると履歴が表示されます</div></div>
+      </section>
+      <section class="panel">
+        <div class="topline"><h2 style="margin:0">ポイントランキング</h2><span class="muted">累計ポイント順</span></div>
+        <div class="table-wrap" id="rankingWrap"><div class="empty">生徒を登録するとランキングが表示されます</div></div>
+      </section>
+      <section class="panel">
+        <h2>データのバックアップ</h2>
+        <p class="muted">データはこのブラウザに自動保存されます。別のPCへ移す場合は、バックアップを書き出して保管してください。</p>
+        <div class="actions">
+          <button class="secondary" id="exportData">バックアップを書き出す</button>
+          <button class="secondary" id="importButton">バックアップを読み込む</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+      </section>
+    </section>
+  </div>
+  <footer>入力内容はこのブラウザ内に保存されます。ブラウザのデータを消す前にバックアップしてください。</footer>
+</main>
+<script>
+(() => {
+  const KEY = 'jukuPointManager_v1';
+  let data = { students: [], selectedId: null };
+  const $ = id => document.getElementById(id);
+  const today = () => new Date().toISOString().slice(0,10);
+  const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+  const selected = () => data.students.find(s => s.id === data.selectedId);
+  const totals = s => (s.records || []).reduce((a,r) => {
+    const recordSeconds = r.minutes * 60 + (r.seconds || 0);
+    const totalSeconds = a.seconds + recordSeconds;
+    return { seconds:totalSeconds, minutes:totalSeconds / 60,
+      stickers:a.stickers + r.stickers,
+      // 1回ごとに計算し、60秒未満の余りは次の回へ持ち越さない
+      points:a.points + Math.floor(recordSeconds / 60) + r.stickers * 5 };
+  }, {seconds:0,minutes:0,stickers:0,points:0});
+
+  function render() {
+    $('studentCount').textContent = data.students.length + '人';
+    const list = $('studentList');
+    if (!data.students.length) list.innerHTML = '<div class="empty">まだ生徒が登録されていません</div>';
+    else list.innerHTML = data.students.map(s => {
+      const t = totals(s);
+      return `<div class="student ${s.id===data.selectedId?'active':''}" data-id="${s.id}">
+        <span class="student-name">${escapeHtml(s.name)}</span><span class="student-points">${t.points.toLocaleString()} pt</span>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('.student').forEach(el => el.addEventListener('click', () => {
+      data.selectedId = el.dataset.id; save(); render();
+    }));
+
+    const s = selected();
+    $('saveRecord').disabled = !s;
+    $('deleteStudent').disabled = !s;
+    if (!s) {
+      $('selectedLabel').textContent = '左の一覧から生徒を選択してください';
+      $('totalPoints').textContent='0 pt'; $('totalMinutes').textContent='0 分'; $('totalStickers').textContent='0 枚';
+      $('historyWrap').innerHTML='<div class="empty">生徒を選択すると履歴が表示されます</div>';
+    } else {
+      const t = totals(s);
+      $('selectedLabel').textContent = s.name;
+      $('totalPoints').textContent=t.points.toLocaleString()+' pt';
+      $('totalMinutes').textContent=`${Math.floor(t.seconds/60)}分 ${t.seconds%60}秒`;
+      $('totalStickers').textContent=t.stickers.toLocaleString()+' 枚';
+      const records = [...(s.records||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+      $('historyWrap').innerHTML = records.length ? `<table><thead><tr><th>日付</th><th>勉強時間</th><th>シール</th><th>獲得pt</th><th>メモ</th><th></th></tr></thead><tbody>${records.map(r=>`<tr>
+        <td>${escapeHtml(r.date)}</td><td class="num">${r.minutes}分 ${(r.seconds||0)}秒</td><td class="num">${r.stickers}枚</td>
+        <td class="num"><strong>${(Math.floor((r.minutes*60+(r.seconds||0))/60)+r.stickers*5).toLocaleString()} pt</strong></td><td>${escapeHtml(r.memo||'')}</td>
+        <td><button class="danger small" data-record="${r.id}">削除</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">まだ記録がありません</div>';
+      $('historyWrap').querySelectorAll('[data-record]').forEach(btn=>btn.addEventListener('click',()=>{
+        if(confirm('この記録を削除しますか？')) { s.records=s.records.filter(r=>r.id!==btn.dataset.record); save(); render(); }
+      }));
+    }
+    const ranked = data.students.map(s=>({s,t:totals(s)})).sort((a,b)=>b.t.points-a.t.points||a.s.name.localeCompare(b.s.name,'ja'));
+    $('rankingWrap').innerHTML = ranked.length ? `<table><thead><tr><th>順位</th><th>生徒</th><th>勉強時間</th><th>シール</th><th>合計pt</th></tr></thead><tbody>${ranked.map((x,i)=>`<tr><td><span class="rank">${i+1}</span></td><td>${escapeHtml(x.s.name)}</td><td class="num">${Math.floor(x.t.seconds/60)}分 ${x.t.seconds%60}秒</td><td class="num">${x.t.stickers.toLocaleString()}枚</td><td class="num"><strong>${x.t.points.toLocaleString()} pt</strong></td></tr>`).join('')}</tbody></table>` : '<div class="empty">生徒を登録するとランキングが表示されます</div>';
+    updatePreview();
+  }
+  function updatePreview() {
+    const m = Math.max(0, Number($('minutes').value)||0), sec = Math.max(0, Number($('seconds').value)||0), st = Math.max(0, Number($('stickers').value)||0);
+    $('preview').textContent = `獲得予定：${(m+sec/60+st*5).toLocaleString(undefined,{maximumFractionDigits:2})} pt（${m}分${sec}秒 ＋ シール${st}枚）`;
+  }
+  $('addStudent').addEventListener('click',()=>{
+    const name=$('newName').value.trim();
+    if(!name){alert('生徒の名前を入力してください。');return;}
+    if(data.students.some(s=>s.name===name)){alert('同じ名前の生徒が登録されています。');return;}
+    const s={id:makeId(),name,records:[]}; data.students.push(s); data.selectedId=s.id;
+    $('newName').value=''; save(); render();
+  });
+  $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addStudent').click();});
+  ['minutes','seconds','stickers'].forEach(id=>$(id).addEventListener('input',updatePreview));
+  $('recordDate').value=today();
+  $('saveRecord').addEventListener('click',()=>{
+    const s=selected(); if(!s)return;
+    const m=Number($('minutes').value)||0, sec=Number($('seconds').value)||0, st=Number($('stickers').value)||0;
+    if(!Number.isInteger(m)||!Number.isInteger(sec)||!Number.isInteger(st)||m<0||sec<0||st<0||m+sec+st===0){alert('分・秒・シール枚数を、0以上の整数で入力してください。');return;}
+    const carry=Math.floor(sec/60), remain=sec%60;
+    s.records.push({id:makeId(),date:$('recordDate').value||today(),minutes:m+carry,seconds:remain,stickers:st,memo:$('memo').value.trim(),createdAt:Date.now()});
+    save(); $('minutes').value=''; $('seconds').value=''; $('stickers').value=''; $('memo').value=''; updatePreview(); render();
+  });
+  $('clearForm').addEventListener('click',()=>{$('minutes').value='';$('seconds').value='';$('stickers').value='';$('memo').value='';$('recordDate').value=today();updatePreview();});
+  $('deleteStudent').addEventListener('click',()=>{
+    const s=selected(); if(!s)return;
+    if(confirm(`「${s.name}」と、その生徒の記録をすべて削除します。よろしいですか？`)){
+      data.students=data.students.filter(x=>x.id!==s.id);data.selectedId=data.students[0]?.id||null;save();render();
+    }
+  });
+  $('exportData').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='塾ポイント_backup.json';a.click();URL.revokeObjectURL(url);
+  });
+  $('importButton').addEventListener('click',()=>$('importFile').click());
+  $('importFile').addEventListener('change',async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      const parsed=JSON.parse(await file.text());
+      if(!parsed||!Array.isArray(parsed.students)||!parsed.students.every(s=>typeof s.name==='string'&&Array.isArray(s.records)))throw new Error();
+      if(confirm('現在のデータを読み込んだデータに置き換えます。よろしいですか？')){
+        data={students:parsed.students,selectedId:parsed.selectedId||parsed.students[0]?.id||null};
+        if(!data.students.some(s=>s.id===data.selectedId))data.selectedId=data.students[0]?.id||null;
+        save();render();alert('バックアップを読み込みました。');
+      }
+    }catch(err){alert('ファイルを読み込めませんでした。正しいバックアップファイルを選んでください。');}
+    e.target.value='';
+  });
+  try{
+    const stored=localStorage.getItem(KEY);
+    if(stored){const parsed=JSON.parse(stored);if(Array.isArray(parsed.students)){data=parsed;}}
+  }catch(e){}
+  if(!data.students.some(s=>s.id===data.selectedId))data.selectedId=data.students[0]?.id||null;
+  render();
+})();
+</script>
+</body>
+</html>
